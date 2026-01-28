@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="description" content="لعبة الحظ - اكسب خصمك الآن!">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="author" content="Youssef & Mohammed Ali">
+<link rel="shortcut icon" href="download__1_-removebg-preview.png" type="image/x-icon">
+<title>اكسب خصمك ☕🎁 — لعبة الحظ</title>
+<style>
+:root{
+  --bg1:#071330; --bg2:#072b54; --accent:#38b6ff; --muted:#9bb8d6;
+  --card: rgba(255,255,255,0.04);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:"Cairo",sans-serif; background:linear-gradient(180deg,var(--bg1),var(--bg2));
+  color:#e6f3ff; display:flex; align-items:center; justify-content:center;
+  padding:12px;
+}
+.app{width:100%;max-width:980px;border-radius:14px;padding:14px;position:relative;
+  background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+  box-shadow: 0 14px 50px rgba(2,6,23,0.7);overflow:hidden;}
+
+/* تعديل الـ HUD عشان يركز بس على الاحصائيات */
+.hud{display:flex;align-items:center;justify-content:center;padding:10px; margin-bottom: 5px;}
+.stats{display:flex;gap:10px;align-items:center; flex-wrap: wrap; justify-content: center;}
+
+.stat{background:var(--card);padding:8px 15px;border-radius:10px;min-width:80px;text-align:center; display: flex; flex-direction: column; justify-content: center;}
+.stat .num{font-size:18px;font-weight:900;color:var(--accent)}
+.timer-display { font-size: 14px; color: #e6f3ff; font-weight: 700; margin-top: 4px; }
+
+/* تنسيق جديد لمنطقة الأزرار تحت اللعبة */
+.game-controls-area {
+    margin-top: 15px;
+    display: flex;
+    justify-content: center;
+    width: 100%;
+}
+
+.btn{background:linear-gradient(135deg,var(--accent),#1e40af);color:#021124;
+  padding:10px 14px;border-radius:10px;border:0;font-weight:800;cursor:pointer;transition:transform 0.1s}
+.btn:hover:not(:disabled){transform:translateY(-1px)}
+.btn:disabled{opacity:0.6;cursor:not-allowed}
+
+/* تنسيق خاص لزر البداية الكبير */
+.start-btn-large {
+    width: 100%;
+    max-width: 300px;
+    padding: 15px;
+    font-size: 1.2rem;
+    box-shadow: 0 4px 15px rgba(56, 182, 255, 0.3);
+}
+
+.game-board{position:relative;height:55vh;min-height:350px;border-radius:12px;overflow:hidden;margin-top:0;
+  border:1px solid rgba(255,255,255,0.03);
+  background: radial-gradient(1200px 400px at 10% 10%, rgba(56,182,255,0.04), transparent),
+             radial-gradient(800px 300px at 90% 80%, rgba(30,64,175,0.03), transparent);}
+.item{position:absolute; top:0; font-size:40px; cursor:pointer; user-select:none;
+  text-shadow:0 6px 18px rgba(0,0,0,0.5); padding:6px; pointer-events:auto;}
+.overlay-msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.msgbox{pointer-events:auto;background:rgba(2,6,23,0.85);padding:18px;border-radius:12px;border:1px solid rgba(255,255,255,0.04);text-align:center;min-width:260px}
+.wheel-wrap{display:none;flex-direction:column;align-items:center;justify-content:center;padding:12px;min-height:60vh}
+.wheel-frame{position:relative;width:400px;height:400px}
+#pointer{position:absolute;top:-20px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:15px solid transparent;border-right:15px solid transparent;border-bottom:25px solid red;z-index:10}
+.wheel{width:100%;height:100%;border-radius:50%;background:#fff;overflow:hidden;border:8px solid #ffd700}
+.wheel svg{width:100%;height:100%;transform-origin:50% 50%;transition:transform 5s cubic-bezier(.2,.9,.2,1)}
+.wheel svg text{fill:#021124;font-weight:700;font-size:14px}
+.prize-popup{display:none;position:fixed;left:0;top:0;width:100%;height:100%;background:rgba(0,0,0,0.8);align-items:center;justify-content:center;z-index:9999}
+.prize-inner{background:linear-gradient(180deg,#fff,#f0f9ff);color:#021124;padding:20px;border-radius:12px;max-width:360px;text-align:center;border:3px solid #0088ff}
+.prize-inner h3{margin:0 0 6px}
+.prize-inner .muted{color:#536b82;font-size:13px;margin-top:8px}
+.closeX{position:absolute;right:10px;top:10px;cursor:pointer;color:#00223a;font-weight:900}
+.lock-msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:500;}
+.lock-msg .msgbox{pointer-events:auto;background:rgba(255,71,71,0.95);padding:25px;border-radius:12px;text-align:center;min-width:260px;color:#fff; box-shadow: 0 0 20px rgba(0,0,0,0.5);}
+
+/* Timeout Overlay */
+.timeout-overlay {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.9); z-index: 9999;
+    display: none; align-items: center; justify-content: center;
+    flex-direction: column; color: white; text-align: center;
+}
+.timeout-overlay h1 { font-size: 3rem; margin-bottom: 20px; color: #ff4747; }
+.timeout-overlay p { font-size: 1.2rem; margin-bottom: 30px; color: #ccc; }
+
+@media (max-width:520px){.wheel-frame{width:300px;height:300px} #pointer{top:-16px;border-left:12px solid transparent;border-right:12px solid transparent;border-bottom:20px solid red}}
+</style>
+</head>
+<body>
+
+<div class="app" id="gameContainer">
+  <div class="hud">
+    <div class="stats">
+      <div class="stat">
+        <div class="muted">النقاط</div>
+        <div id="score" class="num">0</div>
+        <div id="timer" class="timer-display">05:00</div>
+      </div>
+
+      <div class="stat"><div class="muted">أعلى</div><div id="best" class="num">0</div></div>
+      <div class="stat"><div class="muted">هدف</div><div id="target" class="num">200</div></div>
+    </div>
+    </div>
+
+  <div id="board" class="game-board" aria-live="polite" aria-label="ساحة اللعب">
+    <div class="overlay-msg" id="readyMsg">
+      <div class="msgbox"><strong>جاهز؟</strong><div class="muted">اضغط ابدأ بالأسفل — جمع 200 نقطة!</div></div>
+    </div>
+  </div>
+
+  <div class="game-controls-area">
+      <button id="startBtn" class="btn start-btn-large">ابدأ اللعب الآن 🎮</button>
+  </div>
+
+</div>
+
+<section id="wheelSection" class="wheel-wrap">
+  <h2 style="color:white;font-size:22px;margin-bottom:10px;">🎡 عجلة الحظ 🎡</h2>
+  <div class="wheel-frame">
+    <div id="pointer"></div>
+    <div class="wheel">
+      <svg id="wheelSvg" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+  </div>
+  <div style="margin-top:12px">
+    <button id="spinBtn" class="btn">دور العجلة</button>
+  </div>
+</section>
+
+<div id="prizePopup" class="prize-popup" aria-hidden="true">
+  <div class="prize-inner">
+    <div class="closeX" id="closePopup">✕</div>
+    <h3 id="prizeTitle">🎉 مبروك!</h3>
+    <div id="prizeText" style="margin:6px 0;font-weight:700"></div>
+    <div id="prizeTime" class="muted"></div>
+    <div style="margin-top:15px; font-weight:800; color:#0056b3; font-size:16px; border-top:1px dashed #c0c0c0; padding-top:12px;">
+      روح وريها الكاشير علشان تكسب جيزاتك
+    </div>
+    <div style="margin-top:12px"><button id="closeBtn" class="btn">إغلاق</button></div>
+  </div>
+</div>
+
+<div id="lockMessage" class="lock-msg" style="display:none">
+  <div class="msgbox">
+    <strong>🚫 اللعبة مقفلة مؤقتاً</strong>
+    <div class="muted" style="margin-top:10px;font-size:14px;">انتظر حتى انتهاء الوقت:</div>
+    <h2 id="lockCountdown" style="margin-top:10px;font-size:22px;"></h2>
+  </div>
+</div>
+
+<div id="timeoutOverlay" class="timeout-overlay">
+    <h1>الوقت خلص يا معلم ✋</h1>
+    <p>للأسف ماجمعتش الـ 200 نقطة المطلوبة.</p>
+    <button id="timeoutCloseBtn" class="btn" style="font-size:1.2rem; padding: 12px 24px;">قفل اللعبة</button>
+</div>
+
+<script>
+const board = document.getElementById('board');
+const startBtn = document.getElementById('startBtn');
+const scoreEl = document.getElementById('score');
+const bestEl = document.getElementById('best');
+const timerEl = document.getElementById('timer');
+const readyMsg = document.getElementById('readyMsg');
+const wheelSection = document.getElementById('wheelSection');
+const wheelSvg = document.getElementById('wheelSvg');
+const spinBtn = document.getElementById('spinBtn');
+const prizePopup = document.getElementById('prizePopup');
+const prizeTitle = document.getElementById('prizeTitle');
+const prizeText = document.getElementById('prizeText');
+const prizeTimeEl = document.getElementById('prizeTime');
+const closePopup = document.getElementById('closePopup');
+const closeBtn = document.getElementById('closeBtn');
+const lockMessage = document.getElementById('lockMessage');
+const lockCountdown = document.getElementById('lockCountdown');
+const timeoutOverlay = document.getElementById('timeoutOverlay');
+const timeoutCloseBtn = document.getElementById('timeoutCloseBtn');
+
+let score = 0;
+let best = parseInt(localStorage.getItem('game_best')||0);
+let running = false;
+let spawnInterval = null;
+let gameTimer = null;
+let lockInterval = null;
+let timeLeft = 300; // 5 دقائق
+const TARGET = 200;
+const POS=10, NEU=5, NEG=50;
+const SPAWN_INTERVAL=250;
+const FALL_DURATION=1000;
+
+const GOOD = ['☕','🥤'];
+const NEUT = ['🍪','🍩'];
+const BAD = ['💣','🕷️','🛢️','🔥','⚠','💥','❌'];
+const PRIZES = [{name:"خصم 5%"},{name:"خصم 10%"},{name:"وافل"},{name:"قهوة"},{name:"حظ أوفر المرة القادمة"}];
+
+const LOCK_KEY = 'game_cooldown_end';
+const COOL_DOWN_HOURS = 6;
+
+scoreEl.textContent = score;
+bestEl.textContent = best;
+document.getElementById('target').textContent = TARGET;
+
+function updateScore(){
+  scoreEl.textContent=score;
+  if(score>best){
+    best=score;
+    bestEl.textContent=best;
+    localStorage.setItem('game_best',best);
+  }
+}
+
+function spawnItem(){
+  if(!running) return;
+  const rect = board.getBoundingClientRect();
+  const r = Math.random();
+  const badChance = Math.min(0.45,0.12+(score/TARGET)*0.9);
+  let char,type;
+  if(r<badChance){char=BAD[Math.floor(Math.random()*BAD.length)];type='bad';}
+  else if(r<badChance+0.12){char=NEUT[Math.floor(Math.random()*NEUT.length)];type='neutral';}
+  else{char=GOOD[Math.floor(Math.random()*GOOD.length)];type='good';}
+  
+  const el=document.createElement('div');
+  el.className='item';
+  el.textContent=char;
+  el.style.left=Math.max(6,Math.random()*(rect.width-50))+'px';
+  el.style.top='-60px';
+  el.style.fontSize=(28+Math.floor(Math.random()*30))+'px';
+  board.appendChild(el);
+
+  const distance = rect.height + 80;
+  const dur = FALL_DURATION + Math.random()*1200;
+  const anim = el.animate([{transform:'translateY(0)'},{transform:`translateY(${distance}px)`}],{duration:dur,easing:'linear'});
+  anim.onfinish=()=>{if(el.parentNode) el.remove();};
+
+  function handleTap(e){
+    e.preventDefault(); e.stopPropagation();
+    if(!running) return;
+    anim.cancel();
+    if(el.parentNode) el.remove();
+    // تعديل هنا: السماح بالسكور السالب بإزالة Math.max(0, ...)
+    if(type==='bad'){ score = score - NEG; }
+    else if(type==='neutral'){score+=NEU;}
+    else{score+=POS;}
+    updateScore();
+    if(score>=TARGET) winGame();
+  }
+
+  el.addEventListener('click',handleTap,{passive:false});
+  el.addEventListener('touchstart',handleTap,{passive:false});
+}
+
+function startGameFunc(){
+  if(running || startBtn.disabled) return;
+  running=true; score=0; updateScore();
+  startBtn.disabled=true;
+  readyMsg.style.display='none';
+  timeLeft=300; // 5 Min
+  updateTimer();
+  spawnInterval=setInterval(spawnItem,SPAWN_INTERVAL);
+  spawnItem();
+  gameTimer=setInterval(()=>{
+    timeLeft--;
+    updateTimer();
+    if(timeLeft<=0){
+        clearInterval(gameTimer);
+        checkWinFail();
+    }
+  },1000);
+}
+
+function updateTimer(){
+  let m=Math.floor(timeLeft/60);
+  let s=timeLeft%60;
+  timerEl.textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+
+function checkWinFail(){
+  running=false;
+  clearInterval(spawnInterval);
+  spawnInterval=null;
+  board.querySelectorAll('.item').forEach(x=>x.remove());
+
+  if(score>=TARGET) {
+      winGame();
+  } else {
+      timeoutOverlay.style.display = 'flex';
+  }
+}
+
+timeoutCloseBtn.addEventListener('click', () => {
+    timeoutOverlay.style.display = 'none';
+    startLockCountdown();
+});
+
+function winGame(){
+  running=false;
+  clearInterval(spawnInterval);
+  if(gameTimer) clearInterval(gameTimer);
+  spawnInterval=null;
+  board.querySelectorAll('.item').forEach(x=>x.remove());
+  document.getElementById('gameContainer').style.display='none';
+  wheelSection.style.display='flex';
+  drawWheel();
+}
+
+function drawWheel(){
+  const seg=PRIZES.length;
+  const slice=360/seg;
+  const R=200;
+  wheelSvg.innerHTML='';
+  const colors=['#ffc107','#e91e63','#4caf50','#ff9800','#9c27b0'];
+  PRIZES.forEach((p,i)=>{
+    const start=i*slice;
+    const end=(i+1)*slice;
+    const sx=R+R*Math.cos(Math.PI*(start-90)/180);
+    const sy=R+R*Math.sin(Math.PI*(start-90)/180);
+    const ex=R+R*Math.cos(Math.PI*(end-90)/180);
+    const ey=R+R*Math.sin(Math.PI*(end-90)/180);
+    const path=`M${R},${R} L${sx},${sy} A${R},${R} 0 0,1 ${ex},${ey} Z`;
+    const pathEl=document.createElementNS('http://www.w3.org/2000/svg','path');
+    pathEl.setAttribute('d',path);
+    pathEl.setAttribute('fill',colors[i%colors.length]);
+    pathEl.setAttribute('stroke','#072b54');
+    pathEl.setAttribute('stroke-width','1');
+    wheelSvg.appendChild(pathEl);
+
+    const angle=start+slice/2;
+    const tx=R+R*0.6*Math.cos(Math.PI*(angle-90)/180);
+    const ty=R+R*0.6*Math.sin(Math.PI*(angle-90)/180);
+    const text=document.createElementNS('http://www.w3.org/2000/svg','text');
+    text.setAttribute('x',tx);
+    text.setAttribute('y',ty);
+    text.setAttribute('text-anchor','middle');
+    text.setAttribute('transform',`rotate(${angle+90},${tx},${ty})`);
+    text.textContent=p.name;
+    wheelSvg.appendChild(text);
+  });
+}
+
+let spinning=false;
+spinBtn.addEventListener('click',()=>{
+  if(spinning) return;
+  spinning=true;
+  const seg=PRIZES.length;
+  const selectedIndex=Math.floor(Math.random()*seg);
+  const slice=360/seg;
+  const midAngle=selectedIndex*slice+slice/2;
+  const extra=360*6;
+  const rotation=extra+(360-midAngle);
+  wheelSvg.style.transition='transform 5s cubic-bezier(.2,.9,.2,1)';
+  wheelSvg.style.transform=`rotate(${rotation}deg)`;
+  setTimeout(()=>{
+    spinning=false;
+    showPrize(PRIZES[selectedIndex]);
+  },5200);
+});
+
+function showPrize(prize){
+  const now=new Date();
+  prizePopup.style.display='flex';
+  prizePopup.setAttribute('aria-hidden','false');
+  prizeTitle.textContent=prize.name==='حظ أوفر المرة القادمة'?'حظ أوفر!':'🎉 مبروك!';
+  prizeText.textContent=prize.name==='حظ أوفر المرة القادمة'?'حاول مرة تانية في الجولة القادمة.':`كسبت: ${prize.name}`;
+  prizeTimeEl.textContent=`${now.toLocaleDateString()} — ${now.toLocaleTimeString()}`;
+}
+
+function hidePrize(){
+  prizePopup.style.display='none';
+  prizePopup.setAttribute('aria-hidden','true');
+  wheelSection.style.display='none';
+  wheelSvg.style.transition='none';
+  wheelSvg.style.transform='rotate(0deg)';
+  document.getElementById('gameContainer').style.display='block';
+  startLockCountdown();
+}
+closePopup.addEventListener('click',hidePrize);
+closeBtn.addEventListener('click',hidePrize);
+
+function startLockCountdown(){
+  const unlockTime=Date.now()+COOL_DOWN_HOURS*60*60*1000;
+  localStorage.setItem(LOCK_KEY,unlockTime);
+  lockMessage.style.display='flex';
+  startBtn.disabled=true;
+  score=0; scoreEl.textContent='0'; 
+  timeLeft=300; updateTimer();
+  updateLock();
+  if(lockInterval) clearInterval(lockInterval);
+  lockInterval=setInterval(updateLock,1000);
+}
+
+function updateLock(){
+  const unlockTime=parseInt(localStorage.getItem(LOCK_KEY)||0);
+  const remaining=unlockTime-Date.now();
+  if(remaining<=0){
+    lockMessage.style.display='none';
+    startBtn.disabled=false;
+    clearInterval(lockInterval);
+    return;
+  }
+  const h=Math.floor(remaining/3600000);
+  const m=Math.floor((remaining%3600000)/60000);
+  const s=Math.floor((remaining%60000)/1000);
+  lockCountdown.textContent=`${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+}
+
+window.addEventListener('load',()=>{
+  const unlockTime=parseInt(localStorage.getItem(LOCK_KEY)||0);
+  if(unlockTime>Date.now()){
+    lockMessage.style.display='flex';
+    startBtn.disabled=true;
+    lockInterval=setInterval(updateLock,1000);
+  }
+});
+startBtn.addEventListener('click',startGameFunc);
+</script>
+
+</body>
+</html>
